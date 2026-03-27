@@ -103,3 +103,62 @@ exports.deleteMovie = async (req, res) => {
     res.status(500).json({ error: 'No se pudo eliminar la película' });
   }
 };
+
+// PATCH /api/movies/:id/favorite - Alterna el estado de favorito
+exports.toggleFavorite = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    // 1. Buscar la película del usuario actual
+    const movie = await prisma.movie.findFirst({
+      where: { id, ownerId: req.user.userId },
+    });
+
+    if (!movie) {
+      return res.status(404).json({ error: 'Película no encontrada' });
+    }
+
+    // 2. Invertir el valor actual
+    const updated = await prisma.movie.update({
+      where: { id },
+      data: { isFavorite: !movie.isFavorite },
+    });
+
+    // 3. Devolver la película actualizada
+    res.json(updated);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'No se pudo cambiar el estado de favorito' });
+  }
+};
+
+// PATCH /api/movies/:id/rating - Actualiza el rating (0-5)
+exports.updateRating = async (req, res) => {
+  const { id } = req.params;
+  const { rating } = req.body;
+
+  // Validación simple
+  if (rating < 0 || rating > 5) {
+    return res.status(400).json({ error: "El rating debe estar entre 0 y 5" });
+  }
+
+  try {
+    const movie = await prisma.movie.findFirst({
+      where: { id, ownerId: req.user.userId },
+    });
+
+    if (!movie) {
+      return res.status(404).json({ error: "Película no encontrada" });
+    }
+
+    const updated = await prisma.movie.update({
+      where: { id },
+      data: { rating },
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "No se pudo actualizar el rating" });
+  }
+};
